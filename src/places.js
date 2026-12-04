@@ -23,7 +23,7 @@ export function normalizeGeosearch(json, lang) {
     const wikidata = p.pageprops?.wikibase_item || null;
     return [{
       id: wikidata ? `wd:${wikidata}` : `${lang}:${p.pageid}`,
-      name: p.title, lat: c.lat, lon: c.lon, category: 'historico',
+      name: p.title, lat: c.lat, lon: c.lon, category: 'historico', pageId: p.pageid,
       wiki: { lang, title: p.title }, wikidata,
       thumb: p.thumbnail?.source?.split('?')[0] || null,
       notability: 0, image: null, website: null, hours: null, fee: null,

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pickArticle, thumbUrl, commonsFileName, fetchPlaceDetail, fetchCityGuide, cutSections } from '../src/wiki.js';
+import { pickArticle, thumbUrl, commonsFileName, fetchPlaceDetail, fetchCityGuide, cutSections, placeFromPage } from '../src/wiki.js';
 
 const fx = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url)));
 const catedral = {
@@ -54,6 +54,17 @@ test('fetchPlaceDetail arma la ficha con texto, revisión, foto con autor y lice
   assert.ok(d.photo.src.includes('500px-'));
   assert.equal(d.photo.pageUrl, 'https://commons.wikimedia.org/wiki/File:Catedral_de_Santiago.tif');
   assert.equal(d.website, 'https://wd.example');
+  assert.deepEqual(d.coords, { lat: -33.43765833, lon: -70.65180556 });
+});
+
+test('placeFromPage arma un lugar desde un enlace compartido (idioma + pageId)', async () => {
+  const page = { query: { pages: [{ pageid: 369417, title: 'Catedral Metropolitana de Santiago', coordinates: [{ lat: -33.4377, lon: -70.6518 }], pageprops: { wikibase_item: 'Q15042373' } }] } };
+  const p = await placeFromPage('es', 369417, { fetch: fakeFetch([['pageids=369417', page]]) });
+  assert.equal(p.id, 'wd:Q15042373');
+  assert.equal(p.pageId, 369417);
+  assert.deepEqual(p.wiki, { lang: 'es', title: 'Catedral Metropolitana de Santiago' });
+  assert.equal(p.lat, -33.4377);
+  assert.equal(await placeFromPage('es', 1, { fetch: fakeFetch([['pageids=1', { query: { pages: [{ pageid: 1, missing: true }] } }]]) }), null);
 });
 
 test('fetchPlaceDetail en inglés usa el artículo en inglés de los sitelinks', async () => {

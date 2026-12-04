@@ -79,6 +79,21 @@ export async function fetchPlaceDetail(place, lang, { fetch = globalThis.fetch }
     pageId: summary.pageid, revId: Number(summary.revision), wikiLang: art.lang, fallback: art.fallback,
     url: summary.content_urls?.desktop?.page || `https://${host}/wiki/${encodeURIComponent(art.title)}`,
     photo, website: place.website || null,
+    coords: summary.coordinates ? { lat: summary.coordinates.lat, lon: summary.coordinates.lon } : null,
+  };
+}
+
+// Un enlace compartido (#/lugar/es/12345) trae solo idioma y pageId: se recupera título, coordenadas y Wikidata.
+export async function placeFromPage(lang, pageId, { fetch = globalThis.fetch } = {}) {
+  const j = await getJson(fetch, api(`${lang}.wikipedia.org`, { action: 'query', pageids: String(pageId), prop: 'coordinates|pageprops', ppprop: 'wikibase_item' }));
+  const p = j?.query?.pages?.[0];
+  if (!p || p.missing || p.invalid) return null;
+  const c = p.coordinates?.[0];
+  const wikidata = p.pageprops?.wikibase_item || null;
+  return {
+    id: wikidata ? `wd:${wikidata}` : `${lang}:${p.pageid}`, pageId: p.pageid, name: p.title,
+    lat: c?.lat ?? null, lon: c?.lon ?? null, category: 'historico', wiki: { lang, title: p.title }, wikidata,
+    thumb: null, notability: 0, image: null, website: null,
   };
 }
 

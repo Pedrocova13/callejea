@@ -27,6 +27,7 @@ test('normalizeGeosearch descarta ciudades y estaciones y arma lugares', () => {
   assert.equal(cat.wikidata, 'Q15042373');
   assert.deepEqual(cat.wiki, { lang: 'es', title: 'Catedral Metropolitana de Santiago' });
   assert.equal(cat.id, 'wd:Q15042373');
+  assert.equal(cat.pageId, 369417);
   assert.ok(cat.thumb.startsWith('https://'));
   assert.ok(!cat.thumb.includes('utm_'));
 });
