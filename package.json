@@ -1,0 +1,10 @@
+{
+  "name": "callejea",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && npx wrangler pages dev dist"
+  }
+}

@@ -1,0 +1,16 @@
+# Configuración de Cloudflare Pages (no es un Worker).
+name = "callejea"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "GUIA_CACHE"
+id = "pendiente-crear-al-desplegar"
+
+[vars]
+AI_ENABLED = "true"
+# Clave de prueba pública de Turnstile (siempre pasa). Se cambia por la real al desplegar.
+TURNSTILE_SITEKEY = "1x00000000000000000000AA"
