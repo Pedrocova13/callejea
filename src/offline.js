@@ -1,0 +1,113 @@
+// Guardar una ciudad o un viaje para usarlo sin conexión: textos en IndexedDB, mapa y fotos en Cache Storage.
+// El mapa se descarga por /api/tile (User-Agent propio, lo exige OpenFreeMap) pero se guarda con su URL original,
+// así MapLibre lo encuentra igual cuando no hay red.
+import { bboxOf, tilesForBbox } from './tiles.js';
+
+export const CACHE_NAME = 'callejea-offline';
+export const MAX_BYTES = 50 * 1024 * 1024;
+const OFM = 'https://tiles.openfreemap.org/';
+const PROXY = '/api/tile/';
+const KB = 1024;
+const SIZE = { photo: 60 * KB, tile: 25 * KB, asset: 40 * KB }; // estimación, la UI la presenta como aproximada
+const MAX_FAILED = 0.1;
+
+const proxied = (url) => PROXY + url.slice(OFM.length);
+export const upstreamUrl = (url) => (url.startsWith(PROXY) ? OFM + url.slice(PROXY.length) : url);
+
+function assetUrls(map) {
+  const urls = [map.style, map.tilejson];
+  for (const s of ['', '@2x']) urls.push(`${map.sprite}${s}.json`, `${map.sprite}${s}.png`);
+  for (const f of map.fonts) for (const r of ['0-255', '256-511']) {
+    urls.push(map.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r));
+  }
+  return urls.map(proxied);
+}
+
+export function buildManifest({ id, name, places, details = [], map }) {
+  const photoUrls = [...new Set([
+    ...places.map((p) => p.thumb),
+    ...details.map((d) => d?.detail?.photo?.src),
+  ].filter(Boolean))];
+  const assets = assetUrls(map);
+  const budget = MAX_BYTES - photoUrls.length * SIZE.photo - assets.length * SIZE.asset;
+  const cap = Math.max(0, Math.min(3000, Math.floor(budget / SIZE.tile)));
+  const bbox = bboxOf(places);
+  const { tiles, maxZoom } = tilesForBbox(bbox, 12, 16, cap);
+  const tpl = proxied(map.tiles);
+  return {
+    id, name, savedAt: Date.now(), bbox, maxZoom,
+    placeIds: places.map((p) => p.id),
+    places: places.map(({ id: pid, name: n, lat, lon, category, thumb, wiki, wikidata, notability }) =>
+      ({ id: pid, name: n, lat, lon, category, thumb, wiki, wikidata, notability })),
+    photoUrls,
+    tileUrls: tiles.map(({ z, x, y }) => tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y)),
+    assetUrls: assets,
+  };
+}
+
+export const estimateBytes = (m) =>
+  m.photoUrls.length * SIZE.photo + m.tileUrls.length * SIZE.tile + m.assetUrls.length * SIZE.asset;
+
+const urlsOf = (m) => [...m.assetUrls, ...m.tileUrls, ...m.photoUrls];
+const detailKey = (placeId, lang) => `${placeId}|${lang}`;
+
+// Borra de la caché lo que ningún otro guardado usa.
+async function dropUnshared(urls, keepId, { caches, idb }) {
+  const others = (await idb.all('saves')).filter((s) => s.id !== keepId);
+  const used = new Set(others.flatMap(urlsOf));
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(urls.filter((u) => !used.has(u)).map((u) => cache.delete(upstreamUrl(u))));
+  return others;
+}
+
+export async function saveOffline(manifest, details, { caches, idb, fetch = globalThis.fetch, onProgress, signal, concurrency = 4 }) {
+  const urls = urlsOf(manifest);
+  const cache = await caches.open(CACHE_NAME);
+  let next = 0; let done = 0; let failed = 0;
+  const worker = async () => {
+    while (next < urls.length && !signal?.aborted) {
+      const url = urls[next++];
+      try {
+        const res = await fetch(url, { signal });
+        if (signal?.aborted) break;
+        if (res.ok) await cache.put(upstreamUrl(url), res);
+        else failed++;
+      } catch {
+        failed++;
+      }
+      done++;
+      onProgress?.({ done, total: urls.length });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, worker));
+  if (signal?.aborted || failed > urls.length * MAX_FAILED) {
+    await dropUnshared(urls, manifest.id, { caches, idb });
+    if (signal?.aborted) signal.throwIfAborted();
+    throw new Error(`No se pudo descargar ${failed} de ${urls.length} archivos`);
+  }
+  for (const [i, d] of details.entries()) {
+    const placeId = manifest.placeIds[i];
+    if (d?.detail && placeId) await idb.put('details', detailKey(placeId, d.lang), { ...d.detail, guia: d.guia || null });
+  }
+  await idb.put('saves', manifest.id, { ...manifest, failed, bytes: estimateBytes(manifest) });
+}
+
+export async function removeOffline(id, { caches, idb }) {
+  const save = await idb.get('saves', id);
+  if (!save) return;
+  const others = await dropUnshared(urlsOf(save), id, { caches, idb });
+  const kept = new Set(others.flatMap((s) => s.placeIds));
+  for (const pid of save.placeIds.filter((p) => !kept.has(p))) {
+    for (const lang of ['es', 'en']) await idb.del('details', detailKey(pid, lang));
+  }
+  await idb.del('saves', id);
+}
+
+export const listOffline = async ({ idb }) =>
+  (await idb.all('saves')).sort((a, b) => b.savedAt - a.savedAt);
+
+export const isSavedForOffline = async (placeId, { idb }) =>
+  (await idb.all('saves')).some((s) => s.placeIds.includes(placeId));
+
+export const getOfflineDetail = async (placeId, lang, { idb }) =>
+  (await idb.get('details', detailKey(placeId, lang))) || null;
