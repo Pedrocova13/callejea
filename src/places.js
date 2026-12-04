@@ -64,7 +64,7 @@ export function categoryFromLabels(labels) {
   return match(STRONG) || (all.some((l) => EXCLUDE.test(l)) ? null : match(WEAK) || 'historico');
 }
 
-const commonsFile = (url) => url.replace(/^http:/, 'https:') + '?width=640';
+const commonsFile = (url) => url.replace(/^http:/, 'https:') + '?width=500';
 
 export function applyClassification(places, sparqlJson) {
   const info = new Map();
