@@ -81,6 +81,6 @@ addEventListener('hashchange', route);
 watchNetwork();
 route();
 
-if ('serviceWorker' in navigator && location.hostname !== '127.0.0.1') {
+if ('serviceWorker' in navigator && !location.search.includes('nosw')) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
