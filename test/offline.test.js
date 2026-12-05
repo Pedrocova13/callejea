@@ -103,6 +103,16 @@ test('sin red el guardado falla y no se registra', async () => {
   assert.deepEqual(await listOffline(d), []);
 });
 
+// Visto en la prueba real: /api/tile/planet devolvía 400 y el guardado "salía bien" con un mapa sin calles.
+test('si falla el estilo o el TileJSON el guardado falla aunque sea un solo archivo', async () => {
+  for (const bad of ['/api/tile/planet', '/api/tile/styles/liberty']) {
+    const d = deps();
+    d.fetch = async (u) => (u === bad ? new Response('', { status: 400 }) : new Response('x'));
+    await assert.rejects(saveOffline(manifestFor('stgo', santiago), [], d), bad);
+    assert.deepEqual(await listOffline(d), []);
+  }
+});
+
 test('borrar un guardado no rompe otro que comparte lugares', async () => {
   const d = deps();
   const a = manifestFor('a', santiago);

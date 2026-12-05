@@ -70,6 +70,8 @@ test('markExhausted: tras agotar la cuota gratis de Workers AI, el resto del dí
 
 test('isAllowedTilePath solo deja teselas, estilo, glifos y sprites de OpenFreeMap', () => {
   assert.equal(isAllowedTilePath('planet/20261201/14/1/2.pbf'), true);
+  assert.equal(isAllowedTilePath('planet'), true); // el TileJSON: sin él el mapa guardado sale sin calles
+  assert.equal(isAllowedTilePath('planetx'), false);
   assert.equal(isAllowedTilePath('styles/positron'), true);
   assert.equal(isAllowedTilePath('fonts/Noto%20Sans%20Regular/0-255.pbf'), true);
   assert.equal(isAllowedTilePath('sprites/ofm_f384/ofm@2x.png'), true);

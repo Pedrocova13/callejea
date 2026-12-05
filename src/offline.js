@@ -65,7 +65,8 @@ async function dropUnshared(urls, keepId, { caches, idb }) {
 export async function saveOffline(manifest, details, { caches, idb, fetch = globalThis.fetch, onProgress, signal, concurrency = 4 }) {
   const urls = urlsOf(manifest);
   const cache = await caches.open(CACHE_NAME);
-  let next = 0; let done = 0; let failed = 0;
+  let next = 0; let done = 0; let failed = 0; let criticalFailed = false;
+  const critical = new Set(manifest.assetUrls.slice(0, 2)); // estilo y TileJSON: sin ellos el mapa guardado no dibuja nada
   const worker = async () => {
     while (next < urls.length && !signal?.aborted) {
       const url = urls[next++];
@@ -73,16 +74,17 @@ export async function saveOffline(manifest, details, { caches, idb, fetch = glob
         const res = await fetch(url, { signal });
         if (signal?.aborted) break;
         if (res.ok) await cache.put(upstreamUrl(url), res);
-        else failed++;
+        else { failed++; criticalFailed ||= critical.has(url); }
       } catch {
         failed++;
+        criticalFailed ||= critical.has(url);
       }
       done++;
       onProgress?.({ done, total: urls.length });
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, worker));
-  if (signal?.aborted || failed > urls.length * MAX_FAILED) {
+  if (signal?.aborted || criticalFailed || failed > urls.length * MAX_FAILED) {
     await dropUnshared(urls, manifest.id, { caches, idb });
     if (signal?.aborted) signal.throwIfAborted();
     throw new Error(`No se pudo descargar ${failed} de ${urls.length} archivos`);
