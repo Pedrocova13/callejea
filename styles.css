@@ -82,7 +82,7 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 a, button, summary, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { font-family: var(--font-caps); font-weight: 700; line-height: 1.1; letter-spacing: 0.01em; text-wrap: balance; margin: 0; }
-p { margin: 0; }
+p, li { margin: 0; text-wrap: pretty; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--s-2); top: -100px; z-index: 30; background: var(--coupon); color: var(--ink); padding: var(--s-3) var(--s-4); }
@@ -217,7 +217,7 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
 }
 .seg button + button { border-left: 1.5px solid var(--ink); }
 .seg button[aria-pressed='true'] { background: var(--navy); color: #ffffff; }
-.reading { display: grid; gap: var(--s-3); max-width: 62ch; }
+.reading { display: grid; gap: var(--s-3); max-width: 52ch; }
 .facts dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2); padding: var(--s-4); background: var(--coupon); border-radius: var(--radius); box-shadow: var(--shadow); }
 .facts dt { font: 600 var(--t-md)/1.5 var(--font-caps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -305,7 +305,7 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
 @media (max-width: 420px) { .trip-tools { flex-direction: column; } .trip-tools .icon-btn { width: 44px; height: 44px; } }
 
 /* Créditos */
-.prose { max-width: 62ch; margin: 0 auto; padding: var(--s-5) var(--s-4); display: grid; gap: var(--s-3); }
+.prose { max-width: 52ch; /* el ch de Atkinson es ancho: 52ch ≈ 72 caracteres */ margin: 0 auto; padding: var(--s-5) var(--s-4); display: grid; gap: var(--s-3); }
 .prose h1 { font-size: var(--t-2xl); text-transform: uppercase; }
 .prose h2 { font-size: var(--t-xl); text-transform: uppercase; margin-top: var(--s-5); }
 .prose ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); }
