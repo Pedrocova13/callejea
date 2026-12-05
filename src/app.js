@@ -12,6 +12,7 @@ export const app = {
   lang: readPref('callejea.lang', 'es'),
   pos: null,
   places: new Map(), // id -> lugar conocido en esta sesión
+  guias: new Map(), // 'idioma:pageId' -> versión guía hecha en esta sesión (se guarda con el offline)
   trip: createTrip(),
   player: globalThis.speechSynthesis ? createPlayer() : null,
   base: '#/cerca',

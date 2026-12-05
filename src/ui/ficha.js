@@ -6,6 +6,7 @@ import { googleMapsUrl, appleMapsUrl, walkingMinutes } from '../route.js';
 import { formatDistance, CATEGORY_LABEL } from '../format.js';
 import { markSeen, seenDate, stampLabel } from '../seen.js';
 import { listOffline, getOfflineDetail } from '../offline.js';
+import { guiaConfig, getGuia } from '../guia.js';
 import { offlineDeps } from '../idb.js';
 import { h, icon, announce } from './dom.js';
 
@@ -49,7 +50,7 @@ async function fromOffline(app, lang, pageId) {
 
 const paragraphs = (text) => text.split(/\n+/).filter((t) => t.trim()).map((t) => h('p', { text: t }));
 
-function listenButton(app, getText, lang) {
+function listenButton(app, getText, getLang, lang) {
   if (!app.player) return h('p', { class: 'note', text: 'Este navegador no tiene audioguía (no permite leer en voz alta).' });
   if (!app.player.hasVoice(lang)) {
     return h('p', { class: 'note', text: lang === 'es'
@@ -66,7 +67,7 @@ function listenButton(app, getText, lang) {
     const s = app.player.state;
     if (s === 'playing') app.player.pause();
     else if (s === 'paused') app.player.resume();
-    else app.player.play(getText(), lang);
+    else app.player.play(getText(), getLang());
   });
   stop.addEventListener('click', () => app.player.stop());
   app.player.onstate((s) => {
@@ -76,6 +77,56 @@ function listenButton(app, getText, lang) {
   });
   paint(app.player.state);
   return h('div', { class: 'row' }, play, stop);
+}
+
+const MODES = [['guia', 'Guía'], ['ninos', 'Para niños'], ['corto', 'Corta']];
+const GUIA_ERR = {
+  limite: 'Hoy se alcanzó el tope diario de versiones guía (son gratis y tienen límite). El texto de Wikipedia sigue aquí.',
+  robot: 'No pudimos comprobar que no eres un robot. Prueba otra vez.',
+  ia: 'La versión guía no está disponible ahora. El texto de Wikipedia sigue aquí.',
+  red: 'Sin conexión con Callejea. El texto de Wikipedia sigue aquí.',
+};
+
+// Versión guía con IA: reescribe solo lo que dice Wikipedia. Se oculta si el servidor la tiene apagada.
+async function guiaSection(app, detail, slot, showText, original) {
+  // guardada sin conexión, o hecha antes en esta sesión
+  const saved = detail.guia?.guia ? detail.guia : app.guias.get(`${detail.wikiLang}:${detail.pageId}`) || null;
+  const cfg = navigator.onLine ? await guiaConfig() : { enabled: false };
+  if (!cfg.enabled && !saved) return;
+  let mode = saved?.mode || 'guia';
+  const status = h('p', { class: 'guia-status', role: 'status' });
+  const ts = h('div', { class: 'ts' });
+  const toggle = h('button', { class: 'btn btn-small', type: 'button', hidden: true });
+  let current = null;
+  const paintToggle = (onGuia) => {
+    toggle.hidden = !current;
+    toggle.textContent = onGuia ? 'Ver texto original' : 'Ver versión guía';
+    toggle.onclick = () => { showText(onGuia ? original : current); paintToggle(!onGuia); };
+  };
+  const use = (g) => {
+    current = { text: g.text, lang: g.outLang || app.lang, source: g.source };
+    app.guias.set(`${detail.wikiLang}:${detail.pageId}`, { guia: g, mode, outLang: current.lang });
+    showText(current);
+    paintToggle(true);
+  };
+  const make = h('button', { class: 'btn', type: 'button', disabled: !cfg.enabled, text: 'Crear versión guía' });
+  make.addEventListener('click', async () => {
+    make.disabled = true;
+    status.textContent = 'Escribiendo la versión guía…';
+    const g = await getGuia(detail, mode, app.lang, ts);
+    make.disabled = false;
+    if (g.error) { status.textContent = GUIA_ERR[g.error]; return; }
+    status.textContent = 'Lista. Puedes escucharla con el botón Escuchar.';
+    use({ ...g, outLang: app.lang });
+  });
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Estilo de la versión guía' },
+    MODES.map(([m, t]) => h('button', { type: 'button', 'aria-pressed': String(m === mode), text: t,
+      onclick: (e) => { mode = m; seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } })));
+  slot.replaceChildren(h('section', { class: 'guia', 'aria-labelledby': 'guia-t' },
+    h('h3', { id: 'guia-t', text: 'Versión guía' }),
+    h('p', { class: 'muted', text: 'Un texto más fácil de escuchar, escrito con IA usando solo lo que dice Wikipedia.' }),
+    seg, h('div', { class: 'row' }, make, toggle), ts, status));
+  if (saved) use({ ...saved.guia, outLang: saved.outLang });
 }
 
 function tripButton(app, place) {
@@ -140,6 +191,21 @@ export async function openFicha(app, lang, pageId) {
       'Foto: ', detail.photo.author ? `${detail.photo.author}, ${detail.photo.license}` : 'créditos en Wikimedia Commons', ' · ',
       h('a', { href: detail.photo.pageUrl, target: '_blank', rel: 'noopener', text: 'ver en Commons' })));
 
+  // Texto que se ve y se escucha: el de Wikipedia o la versión guía.
+  const original = { text: `${detail.title}. ${detail.extract}`, lang: textLang };
+  let shown = original;
+  const reading = h('div', { class: 'reading', lang: textLang }, paragraphs(detail.extract));
+  const showText = (t) => {
+    app.player?.stop();
+    shown = t;
+    reading.lang = t.lang;
+    reading.replaceChildren(...paragraphs(t === original ? detail.extract : t.text),
+      ...(t === original ? [] : [h('p', { class: 'source' }, 'Versión guía hecha con IA a partir de Wikipedia: ',
+        h('a', { href: t.source.url, target: '_blank', rel: 'noopener', text: `«${t.source.title}»` }), ' (CC BY-SA 4.0).')]));
+  };
+  const guiaSlot = h('div', { class: 'guia-slot' });
+  guiaSection(app, detail, guiaSlot, showText, original);
+
   const langSwitch = h('div', { class: 'seg', role: 'group', 'aria-label': 'Idioma del texto' },
     ['es', 'en'].map((l) => h('button', {
       type: 'button', 'aria-pressed': String(app.lang === l), text: l === 'es' ? 'Español' : 'English',
@@ -159,8 +225,9 @@ export async function openFicha(app, lang, pageId) {
     detail.fallback && h('p', { class: 'note', text: app.lang === 'en'
       ? 'Este lugar no tiene artículo en inglés: se muestra el de Wikipedia en español.'
       : 'Este lugar no tiene artículo en español: se muestra el de Wikipedia en inglés.' }),
-    h('div', { class: 'row actions' }, listenButton(app, () => `${detail.title}. ${detail.extract}`, textLang), tripButton(app, place)),
-    h('div', { class: 'reading', lang: textLang }, paragraphs(detail.extract)),
+    h('div', { class: 'row actions' }, listenButton(app, () => shown.text, () => shown.lang, textLang), tripButton(app, place)),
+    guiaSlot,
+    reading,
     info,
     coords && h('section', { class: 'directions', 'aria-labelledby': 'dir-t' },
       h('h3', { id: 'dir-t', text: 'Cómo llegar a pie' }),

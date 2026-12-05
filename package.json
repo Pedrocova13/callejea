@@ -8,6 +8,11 @@
     "dev": "npm run build && npx wrangler pages dev dist"
   },
   "devDependencies": {
-    "maplibre-gl": "^5.24.1"
+    "maplibre-gl": "^5.24.1",
+    "wrangler": "^4.171.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261201.1": true,
+    "esbuild@0.28.2": true
   }
 }

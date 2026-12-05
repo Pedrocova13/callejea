@@ -217,6 +217,11 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
 .facts dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-2); padding: var(--s-4); background: var(--coupon); border-radius: var(--radius); box-shadow: var(--shadow); }
 .facts dt { font: 600 var(--t-md)/1.5 var(--font-caps); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+.guia { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1.5px dashed var(--rule); border-radius: var(--radius); }
+.guia h3 { font-size: var(--t-lg); text-transform: uppercase; }
+.guia p { margin: 0; }
+.guia-status:empty, .ts:empty { display: none; }
+.guia-status { font-size: var(--t-sm); }
 .directions { display: grid; gap: var(--s-3); }
 .directions h3 { font-size: var(--t-lg); text-transform: uppercase; }
 .source { font-size: var(--t-sm); color: var(--muted); border-top: 1px solid var(--hair); padding-top: var(--s-3); }
