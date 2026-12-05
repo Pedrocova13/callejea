@@ -172,7 +172,7 @@ export async function openFicha(app, lang, pageId) {
     if (my !== token) return;
     if (off) ({ place, detail } = off);
     else return fail('No cargó', navigator.onLine
-      ? 'Wikipedia no respondió. Vuelve a intentar en un momento.'
+      ? 'Wikipedia no respondió. Vuelve a intentarlo en un momento.'
       : 'Sin conexión, y este lugar no está guardado para usar sin internet.', () => openFicha(app, lang, pageId));
   }
   if (my !== token) return;

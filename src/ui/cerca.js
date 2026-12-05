@@ -151,7 +151,7 @@ export function renderCerca(root, app) {
     box.append(...[
       h('h2', { id: 'walk-t', class: 'sr-only', text: 'Modo caminata' }),
       toggle,
-      walk.on && h('p', { class: 'muted', text: 'Te aviso con una vibración al pasar a menos de 60 m de un lugar. Usa el GPS todo el rato y gasta más batería; se apaga si sales de esta pantalla.' }),
+      walk.on && h('p', { class: 'muted', text: 'El teléfono vibra cuando pasas a menos de 60 m de un lugar. Usa el GPS todo el tiempo y gasta más batería; se apaga si sales de esta pantalla.' }),
       walk.on && h('div', { class: 'checks' }, opt('autoread', 'Leer en voz alta al llegar'), 'wakeLock' in navigator && opt('keepAwake', 'Mantener la pantalla encendida (gasta batería)')),
       walk.alert && h('div', { class: 'walk-alert', role: 'status' },
         h('p', {}, 'Estás junto a ', h('strong', { text: walk.alert.name })),

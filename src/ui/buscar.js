@@ -35,7 +35,7 @@ export function renderBuscar(root, app) {
       state.results = (await searchCity(q)).filter((r) => !seen.has(r.label) && seen.add(r.label));
       if (alive) results();
     } catch {
-      if (alive) out.replaceChildren(h('div', { class: 'panel' }, h('p', { text: 'El buscador de OpenStreetMap no respondió. Vuelve a intentar en unos segundos.' })));
+      if (alive) out.replaceChildren(h('div', { class: 'panel' }, h('p', { text: 'El buscador de OpenStreetMap no respondió. Vuelve a intentarlo en unos segundos.' })));
     }
   }
 
