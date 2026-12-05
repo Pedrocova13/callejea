@@ -75,6 +75,16 @@ test('fetchPlaceDetail en inglés usa el artículo en inglés de los sitelinks',
   assert.ok(seen.some((u) => u.includes('en.wikipedia.org/api/rest_v1/page/summary/Santiago_Metropolitan_Cathedral')));
 });
 
+// Wikimedia no amplía: pedir 500px de un original más chico da error y la foto sale rota.
+test('fetchPlaceDetail con una foto original de menos de 500 px usa la miniatura que da Commons', async () => {
+  const c = structuredClone(fx('commons-catedral'));
+  const small = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Catedral_de_Santiago.tif/lossy-page1-400px-Catedral_de_Santiago.tif.jpg';
+  Object.assign(c.query.pages[0].imageinfo[0], { width: 400, height: 300, thumburl: `${small}?utm_source=x` });
+  const r = routes.map(([m, v]) => [m, m.includes('commons.wikimedia.org') ? c : v]);
+  const d = await fetchPlaceDetail(catedral, 'es', { fetch: fakeFetch(r) });
+  assert.equal(d.photo.src, small);
+});
+
 test('fetchPlaceDetail sin foto deja photo en null', async () => {
   const summary = { ...fx('summary-catedral') };
   delete summary.thumbnail;

@@ -15,7 +15,11 @@ export function renderViaje(root, app) {
   const body = h('div', { class: 'viaje' });
   const savedBox = h('div', { class: 'cerca-body' });
   root.append(body, savedBox);
+  // Un solo mapa por zona: subir, bajar u ordenar paradas lo reutiliza en vez de crear otro.
   let map = null;
+  let mapEl = null;
+  let mapZone = null;
+  const dropMap = () => { map?.destroy(); map = null; mapEl = null; mapZone = null; };
 
   function moveInGroup(group, id, delta) {
     const ids = group.places.map((p) => p.id);
@@ -68,18 +72,24 @@ export function renderViaje(root, app) {
         h('h2', { class: 'panel-title', text: 'Tu talonario está vacío' }),
         h('p', { text: 'Abre un lugar desde Cerca o Buscar y toca «Guardar en Mi viaje». Aquí los verás en orden, con la ruta del día.' }),
         h('div', { class: 'row' }, h('a', { class: 'btn btn-primary', href: '#/cerca', text: 'Ver qué hay cerca' }), h('a', { class: 'btn', href: '#/buscar', text: 'Buscar ciudad' }))));
-      map = null;
+      dropMap();
       return;
     }
     activeZone = Math.min(activeZone, groups.length - 1);
     const group = groups[activeZone];
     const start = app.pos && haversine(app.pos, group.places[0]) < 15000 ? app.pos : null;
     const total = routeDistance(group.places);
-    const legs = group.places.length > 1 ? googleMapsLegs(group.places, start) : [];
-    const mapEl = h('div', { class: 'map-band', role: 'region', 'aria-label': `Mapa de la ruta en ${group.name}` });
+    const legs = group.places.length > 1 ? googleMapsLegs(group.places, { fromHere: Boolean(start) }) : [];
+    const zoneKey = `${activeZone}:${group.name}`;
+    const fresh = mapZone !== zoneKey;
+    if (fresh) {
+      dropMap();
+      mapEl = h('div', { class: 'map-band', role: 'region', 'aria-label': `Mapa de la ruta en ${group.name}` });
+      mapZone = zoneKey;
+    }
     body.replaceChildren(...[
       groups.length > 1 && h('div', { class: 'seg zones pad', role: 'group', 'aria-label': 'Zona del viaje' },
-        groups.map((g, i) => h('button', { type: 'button', 'aria-pressed': String(i === activeZone), text: g.name, onclick: () => { activeZone = i; map = null; paint(); } }))),
+        groups.map((g, i) => h('button', { type: 'button', 'aria-pressed': String(i === activeZone), text: g.name, onclick: () => { activeZone = i; paint(); } }))),
       mapEl,
       h('div', { class: 'cerca-body' }, ...[
         h('div', { class: 'list-head' },
@@ -94,11 +104,11 @@ export function renderViaje(root, app) {
         saveControl(app, { id: `viaje-${group.name}`, name: `Mi viaje: ${group.name}`, places: group.places }),
       ].filter(Boolean)),
     ].filter(Boolean));
-    map = placesMap(mapEl, app);
+    if (fresh) map = placesMap(mapEl, app);
     map.setPlaces(group.places, (id) => { const p = group.places.find((x) => x.id === id); if (p) location.hash = app.placeHref(p); });
     map.setRoute(start ? [start, ...group.places] : group.places);
-    if (start) map.setUser(start);
-    map.fit(start ? [start, ...group.places] : group.places);
+    map.setUser(start);
+    if (fresh) map.fit(start ? [start, ...group.places] : group.places);
   }
 
   const showSaved = (s) => {
@@ -113,4 +123,5 @@ export function renderViaje(root, app) {
 
   paint();
   savedBox.append(savedList(app, { onOpen: showSaved }), h('p', { class: 'foot-link' }, h('a', { href: '#/creditos', text: 'Créditos, privacidad y apariencia' })));
+  return dropMap;
 }

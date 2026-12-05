@@ -2,7 +2,7 @@
 import { fetchNearby } from '../places.js';
 import { fetchPlaceDetail } from '../wiki.js';
 import { shouldAlert, needsRefetch } from '../walk.js';
-import { sortByDistance } from '../geo.js';
+import { sortByDistance, haversine } from '../geo.js';
 import { walkingMinutes } from '../route.js';
 import { createMap } from '../map.js';
 import { formatDistance, CATEGORY_LABEL } from '../format.js';
@@ -22,14 +22,14 @@ export function couponList(places, app, { from } = {}) {
     const d = from && p.lat != null ? (p.dist ?? null) : null;
     const [fig, unit] = d != null ? formatDistance(d).split(' ') : [null, null];
     const seen = seenDate(p.id);
-    return h('li', { class: 'coupon' },
+    return h('li', { class: 'coupon', 'data-id': p.id },
       h('a', { href: app.placeHref(p) },
         fig && h('span', { class: 'stub' }, h('span', { class: 'fig', text: fig }), h('span', { class: 'unit', text: unit })),
         h('span', { class: 'coupon-body' },
           h('span', { class: 'coupon-name', text: p.name }),
           h('span', { class: 'coupon-meta' },
             h('span', { class: 'tab-cat', text: CATEGORY_LABEL[p.category] || 'Lugar' }),
-            d != null && h('span', { text: `${Math.max(1, walkingMinutes(d))} min a pie` }))),
+            d != null && h('span', { class: 'walk-min', text: `${Math.max(1, walkingMinutes(d))} min a pie` }))),
         seen && h('span', { class: 'stamp', text: stampLabel(seen) })));
   }));
 }
@@ -46,6 +46,7 @@ export function renderCerca(root, app) {
   root.append(h('h1', { class: 'sr-only', text: 'Cerca de ti' }), mapEl, body);
   let map = null;
   let alive = true;
+  let lastSorted = [];
 
   const showMap = (places, center) => {
     map ||= placesMap(mapEl, app);
@@ -55,6 +56,18 @@ export function renderCerca(root, app) {
   };
 
   const panel = (...kids) => body.replaceChildren(h('div', { class: 'panel' }, ...kids));
+
+  // Al rehacer la lista el foco vuelve al mismo enlace o al mismo control de caminata (WCAG 2.4.3).
+  function keepFocus(paint) {
+    const a = document.activeElement;
+    const inWalk = a?.closest?.('.walk');
+    const idx = inWalk ? [...inWalk.querySelectorAll('button, input, a')].indexOf(a) : -1;
+    const href = !inWalk && body.contains(a) ? a.getAttribute('href') : null;
+    paint();
+    const target = idx >= 0 ? body.querySelectorAll('.walk button, .walk input, .walk a')[idx]
+      : href ? body.querySelector(`a[href="${CSS.escape(href)}"]`) : null;
+    target?.focus({ preventScroll: true });
+  }
 
   function intro() {
     mapEl.hidden = true;
@@ -118,15 +131,18 @@ export function renderCerca(root, app) {
     app.setCity('Cerca de ti');
     if (!places.length) {
       mapEl.hidden = true;
-      panel(h('h2', { class: 'panel-title', text: 'Nada a la vista' }),
+      panel(...[h('h2', { class: 'panel-title', text: 'Nada a la vista' }),
         h('p', { text: `No encontramos lugares con artículo en Wikipedia a menos de ${formatDistance(radius)}.` }),
-        radius < RADIUS_WIDE
-          ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => load(center, RADIUS_WIDE), text: `Ampliar a ${formatDistance(RADIUS_WIDE)}` })
-          : h('a', { class: 'btn', href: '#/buscar', text: 'Buscar una ciudad' }));
-      announce('No hay lugares cerca');
+        h('div', { class: 'row' }, ...[
+          radius < RADIUS_WIDE && h('button', { class: 'btn btn-primary', type: 'button', onclick: () => load(center, RADIUS_WIDE), text: `Ampliar a ${formatDistance(RADIUS_WIDE)}` }),
+          h('a', { class: 'btn', href: '#/buscar', text: 'Buscar una ciudad' })].filter(Boolean)),
+        walk.on && walkPanel(), // con la caminata encendida, el botón para apagarla no puede desaparecer
+      ].filter(Boolean));
+      if (!quiet) announce('No hay lugares cerca');
       return;
     }
     const sorted = sortByDistance(places, app.pos || center);
+    lastSorted = sorted;
     app.remember(sorted);
     mapEl.hidden = false;
     showMap(sorted, app.pos || center);
@@ -178,13 +194,28 @@ export function renderCerca(root, app) {
     body.querySelector('.walk .btn')?.focus();
   }
 
+  // Entre lecturas del GPS solo cambian las cifras de distancia: la lista no se reordena bajo el dedo.
+  function refreshDistances() {
+    for (const li of body.querySelectorAll('.coupon[data-id]')) {
+      const p = lastSorted.find((x) => x.id === li.dataset.id);
+      if (!p) continue;
+      const d = haversine(app.pos, p);
+      const [fig, unit] = formatDistance(d).split(' ');
+      li.querySelector('.fig').textContent = fig;
+      li.querySelector('.unit').textContent = unit;
+      const min = li.querySelector('.walk-min');
+      if (min) min.textContent = `${Math.max(1, walkingMinutes(d))} min a pie`;
+    }
+  }
+
   async function onWalkPos(pos) {
     if (!alive) return;
     app.pos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
     map?.setUser(app.pos);
+    let refetched = false;
     if (navigator.onLine && needsRefetch(app.pos, walk.lastCenter)) {
       walk.lastCenter = app.pos;
-      try { lastResult = { center: app.pos, radius: RADIUS, ...(await fetchNearby(app.pos, RADIUS)) }; } catch { /* seguimos con la lista anterior */ }
+      try { lastResult = { center: app.pos, radius: RADIUS, ...(await fetchNearby(app.pos, RADIUS)) }; refetched = true; } catch { /* seguimos con la lista anterior */ }
       if (!alive) return;
     }
     const hit = lastResult && shouldAlert(app.pos, lastResult.places, walk.alerted);
@@ -197,9 +228,9 @@ export function renderCerca(root, app) {
         fetchPlaceDetail(hit, app.lang).then((d) => { if (d && walk.on) app.player.play(`${d.title}. ${d.extract}`, d.wikiLang); }).catch(() => {});
       }
     }
-    const had = document.activeElement?.closest?.('.walk') ? document.activeElement.className : null;
-    show(true);
-    if (had) body.querySelector('.walk .btn')?.focus();
+    if (refetched) { keepFocus(() => show(true)); return; }
+    refreshDistances();
+    if (hit) keepFocus(() => body.querySelector('.walk')?.replaceWith(walkPanel()));
   }
 
   function stopWalk(quiet) {
@@ -213,5 +244,5 @@ export function renderCerca(root, app) {
   document.addEventListener('visibilitychange', onHide);
 
   if (lastResult) show(); else intro();
-  return () => { alive = false; if (walk.on) stopWalk(true); document.removeEventListener('visibilitychange', onHide); };
+  return () => { alive = false; if (walk.on) stopWalk(true); document.removeEventListener('visibilitychange', onHide); map?.destroy(); };
 }

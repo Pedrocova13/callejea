@@ -78,13 +78,15 @@ export const walkingMinutes = (m) => Math.round((m / 1000 / WALK_KMH) * 60);
 
 const ll = (p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
 
-export function googleMapsLegs(route, origin) {
-  const stops = origin ? [origin, ...route] : [...route];
+// fromHere: el primer tramo sale de "Tu ubicación" de Google Maps, sin poner la posición del usuario en el enlace.
+export function googleMapsLegs(route, { fromHere = false } = {}) {
+  const stops = fromHere ? [null, ...route] : [...route];
   const urls = [];
   let i = 0;
   while (i < stops.length - 1) {
     const end = Math.min(i + MAX_WAYPOINTS + 1, stops.length - 1);
-    const q = new URLSearchParams({ api: '1', origin: ll(stops[i]), destination: ll(stops[end]), travelmode: 'walking' });
+    const q = new URLSearchParams({ api: '1', destination: ll(stops[end]), travelmode: 'walking' });
+    if (stops[i]) q.set('origin', ll(stops[i]));
     const mid = stops.slice(i + 1, end);
     if (mid.length) q.set('waypoints', mid.map(ll).join('|'));
     urls.push(`https://www.google.com/maps/dir/?${q.toString().replace(/%2C/g, ',').replace(/%7C/g, '|')}`);

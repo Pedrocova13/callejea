@@ -25,7 +25,7 @@ export function createMap(el, { dark = false } = {}) {
     el.classList.add('map-off');
     el.textContent = 'El mapa no está disponible en este navegador. La lista funciona igual.';
     const noop = () => {};
-    return { setPlaces: noop, setRoute: noop, flyTo: noop, setUser: noop, fit: noop, select: noop, resize: noop, ready: Promise.resolve(false) };
+    return { setPlaces: noop, setRoute: noop, flyTo: noop, setUser: noop, fit: noop, select: noop, resize: noop, destroy: noop, ready: Promise.resolve(false) };
   }
   const pal = dark ? PALETTE.dark : PALETTE.light;
   let onSelect = () => {};
@@ -75,5 +75,7 @@ export function createMap(el, { dark = false } = {}) {
       map.fitBounds(b, { padding: 32, maxZoom: 16, duration: reduce ? 0 : 300 });
     },
     resize() { map.resize(); },
+    // Libera el contexto WebGL y los listeners: el navegador solo aguanta unos 16 mapas vivos.
+    destroy() { map.remove(); },
   };
 }

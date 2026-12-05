@@ -3,7 +3,7 @@ import { fetchPlaceDetail, placeFromPage } from '../wiki.js';
 import { fetchOsmDetails } from '../places.js';
 import { haversine } from '../geo.js';
 import { googleMapsUrl, appleMapsUrl, walkingMinutes } from '../route.js';
-import { formatDistance, CATEGORY_LABEL } from '../format.js';
+import { formatDistance, CATEGORY_LABEL, httpUrl } from '../format.js';
 import { markSeen, seenDate, stampLabel } from '../seen.js';
 import { listOffline, getOfflineDetail } from '../offline.js';
 import { guiaConfig, getGuia } from '../guia.js';
@@ -186,7 +186,8 @@ export async function openFicha(app, lang, pageId) {
 
   const info = h('div', { class: 'facts', hidden: true });
   const photo = detail.photo && h('figure', { class: 'photo' },
-    h('img', { src: detail.photo.src, alt: '', loading: 'lazy', decoding: 'async', width: 500, height: 333 }),
+    // Si la foto no carga (sin red y fuera del guardado, o Wikimedia falla) se quita entera: nada de hueco con ícono roto.
+    h('img', { src: detail.photo.src, alt: '', loading: 'lazy', decoding: 'async', width: 500, height: 333, onerror: (e) => e.currentTarget.closest('figure')?.remove() }),
     h('figcaption', {},
       'Foto: ', detail.photo.author ? `${detail.photo.author}, ${detail.photo.license}` : 'créditos en Wikimedia Commons', ' · ',
       h('a', { href: detail.photo.pageUrl, target: '_blank', rel: 'noopener', text: 'ver en Commons' })));
@@ -239,13 +240,13 @@ export async function openFicha(app, lang, pageId) {
   document.title = `${detail.title} · Callejea`;
   announce(`Ficha de ${detail.title}`);
 
-  const website = detail.website;
+  const website = httpUrl(detail.website);
   const osm = place.wikidata && navigator.onLine ? await fetchOsmDetails(place) : null;
   if (my !== token) return;
   const rows = [
     osm?.hours && ['Horario', osm.hours],
     osm?.fee && ['Entrada', osm.fee],
-    (osm?.website || website) && ['Web', osm?.website || website],
+    (httpUrl(osm?.website) || website) && ['Web', httpUrl(osm?.website) || website],
   ].filter(Boolean);
   if (rows.length) {
     info.replaceChildren(h('dl', {}, ...rows.flatMap(([k, v]) => [h('dt', { text: k }),

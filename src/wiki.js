@@ -33,7 +33,7 @@ async function commonsPhoto(fetchFn, src) {
   let j;
   try {
     j = await getJson(fetchFn, api('commons.wikimedia.org', {
-      action: 'query', titles: `File:${file}`, prop: 'imageinfo', iiprop: 'extmetadata|url',
+      action: 'query', titles: `File:${file}`, prop: 'imageinfo', iiprop: 'extmetadata|url|size',
       iiurlwidth: String(PHOTO_WIDTH), iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl',
     }));
   } catch {
@@ -45,7 +45,8 @@ async function commonsPhoto(fetchFn, src) {
   const m = ii?.extmetadata;
   if (!ii || !m?.LicenseShortName) return null; // sin licencia conocida no se muestra
   return {
-    src: src.includes('/thumb/') ? thumbUrl(src) : ii.thumburl.split('?')[0],
+    // Wikimedia no amplía: si el original mide menos de 500 px, la miniatura de 500 px da error.
+    src: src.includes('/thumb/') && !(ii.width < PHOTO_WIDTH) ? thumbUrl(src) : ii.thumburl.split('?')[0],
     author: stripHtml(m.Artist?.value) || 'Autor desconocido',
     license: m.LicenseShortName.value,
     licenseUrl: m.LicenseUrl?.value || null,

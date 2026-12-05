@@ -13,6 +13,9 @@ let state = { q: '', results: null, city: null }; // se conserva al cambiar de p
 
 export function renderBuscar(root, app) {
   let alive = true;
+  let map = null;
+  let seq = 0; // solo pinta la respuesta de lo último que se pidió
+  let searching = false;
   const input = h('input', { id: 'q', type: 'search', name: 'q', autocomplete: 'off', enterkeyhint: 'search', required: true, value: state.q, placeholder: 'Ej.: Valparaíso, Roma' });
   const submit = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Buscar' });
   const offline = h('p', { class: 'note', hidden: navigator.onLine, text: 'Sin conexión no se pueden buscar ciudades. Lo que guardaste está en Mi viaje.' });
@@ -20,7 +23,7 @@ export function renderBuscar(root, app) {
     h('label', { for: 'q', text: 'Ciudad o pueblo' }), h('div', { class: 'search-row' }, input, submit), offline);
   const out = h('div', { class: 'search-out' });
   root.append(h('h1', { class: 'sr-only', text: 'Buscar una ciudad' }), form, out);
-  const syncNet = () => { offline.hidden = navigator.onLine; submit.disabled = !navigator.onLine; };
+  const syncNet = () => { offline.hidden = navigator.onLine; submit.disabled = !navigator.onLine || searching; };
   addEventListener('online', syncNet);
   addEventListener('offline', syncNet);
   syncNet();
@@ -28,18 +31,25 @@ export function renderBuscar(root, app) {
   async function search() {
     const q = input.value.trim();
     if (!q) return;
+    const my = ++seq;
     state = { q, results: null, city: null };
+    searching = true; syncNet(); // un toque, una petición (política de Nominatim)
     out.replaceChildren(h('p', { class: 'loading pad', text: 'Buscando…' }));
     try {
       const seen = new Set();
-      state.results = (await searchCity(q)).filter((r) => !seen.has(r.label) && seen.add(r.label));
-      if (alive) results();
+      const found = (await searchCity(q)).filter((r) => !seen.has(r.label) && seen.add(r.label));
+      if (!alive || my !== seq) return;
+      state.results = found;
+      results();
     } catch {
-      if (alive) out.replaceChildren(h('div', { class: 'panel' }, h('p', { text: 'El buscador de OpenStreetMap no respondió. Vuelve a intentarlo en unos segundos.' })));
+      if (alive && my === seq) out.replaceChildren(h('div', { class: 'panel' }, h('p', { text: 'El buscador de OpenStreetMap no respondió. Vuelve a intentarlo en unos segundos.' })));
+    } finally {
+      if (my === seq) { searching = false; if (alive) syncNet(); }
     }
   }
 
   function results() {
+    map?.destroy(); map = null;
     app.setCity('');
     const list = state.results;
     if (!list.length) {
@@ -56,6 +66,11 @@ export function renderBuscar(root, app) {
   }
 
   async function openCity(r, radius = RADIUS) {
+    if (!navigator.onLine) {
+      out.prepend(h('p', { class: 'note pad', role: 'status', text: 'Sin conexión no se pueden cargar lugares nuevos. Lo que guardaste está en Mi viaje.' }));
+      return;
+    }
+    const my = ++seq;
     state.city = { ...r, radius, places: null, classified: true, guide: null };
     app.setCity(r.name);
     out.replaceChildren(h('p', { class: 'loading pad', text: `Buscando lugares en ${r.name}…` }));
@@ -65,16 +80,17 @@ export function renderBuscar(root, app) {
         fetchNearby(r, radius, { rank: 'notability', limit: 60 }),
         fetchCityGuide(r.name, app.lang).catch(() => null), // Wikivoyage puede no tener la ciudad o estar saturado
       ]);
-      if (!alive) return;
+      if (!alive || my !== seq) return;
       Object.assign(state.city, { places: res.places.filter((p) => p.name.toLowerCase() !== r.name.toLowerCase()).map((p) => ({ ...p, city: r.name })), classified: res.classified, guide });
       city();
     } catch {
-      if (alive) out.replaceChildren(h('div', { class: 'panel' }, h('p', { text: 'Wikipedia no respondió. Revisa tu conexión y vuelve a intentar.' }),
+      if (alive && my === seq) out.replaceChildren(h('div', { class: 'panel' }, h('p', { text: 'Wikipedia no respondió. Revisa tu conexión y vuelve a intentar.' }),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openCity(r, radius), text: 'Reintentar' })));
     }
   }
 
   function city() {
+    map?.destroy(); map = null;
     const c = state.city;
     app.setCity(c.name);
     app.remember(c.places);
@@ -102,7 +118,7 @@ export function renderBuscar(root, app) {
       ].filter(Boolean)),
     ].filter(Boolean));
     if (has) {
-      const map = placesMap(mapEl, app);
+      map = placesMap(mapEl, app);
       map.setPlaces(c.places, (id) => { const p = app.places.get(id); if (p) location.hash = app.placeHref(p); });
       map.fit(c.places);
     }
@@ -110,5 +126,5 @@ export function renderBuscar(root, app) {
   }
 
   if (state.city?.places) city(); else if (state.results) results(); else if (!state.q && matchMedia('(pointer: fine)').matches) input.focus(); // en el teléfono abriría el teclado sin pedirlo
-  return () => { alive = false; removeEventListener('online', syncNet); removeEventListener('offline', syncNet); };
+  return () => { alive = false; map?.destroy(); removeEventListener('online', syncNet); removeEventListener('offline', syncNet); };
 }

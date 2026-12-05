@@ -25,6 +25,9 @@ async function turnstileToken(container, sitekey) {
       sitekey, language: 'es', appearance: 'interaction-only',
       callback: (t) => { resolve(t); setTimeout(() => ts.remove(id), 0); },
       'error-callback': () => { reject(new Error('turnstile')); ts.remove(id); },
+      // Si el reto caduca sin respuesta, la promesa termina igual y el botón vuelve a funcionar.
+      'timeout-callback': () => { reject(new Error('turnstile')); ts.remove(id); },
+      'expired-callback': () => { reject(new Error('turnstile')); ts.remove(id); },
     });
   });
 }

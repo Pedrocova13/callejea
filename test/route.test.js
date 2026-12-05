@@ -48,11 +48,22 @@ test('googleMapsLegs parte 12 paradas en 2 tramos encadenados de máximo 9 inter
   assert.equal(u1.searchParams.get('origin'), '-33.40000,-70.60000');
 });
 
-test('googleMapsLegs con origen usa el origen en el primer tramo', () => {
-  const urls = googleMapsLegs([p('a', 1, 2), p('b', 1.001, 2)], { lat: 0.5, lon: 2 });
+// Privacidad: la posición del usuario no va en el enlace; Google Maps parte de "Tu ubicación".
+test('googleMapsLegs desde donde estoy no pone coordenadas de origen en el primer tramo', () => {
+  const urls = googleMapsLegs([p('a', 1, 2), p('b', 1.001, 2)], { fromHere: true });
   const u = new URL(urls[0]);
-  assert.equal(u.searchParams.get('origin'), '0.50000,2.00000');
+  assert.equal(u.searchParams.get('origin'), null);
+  assert.equal(u.searchParams.get('waypoints'), '1.00000,2.00000');
   assert.equal(u.searchParams.get('destination'), '1.00100,2.00000');
+});
+
+test('googleMapsLegs desde donde estoy con 12 paradas: el 2.º tramo sale de la última del 1.º', () => {
+  const pts = Array.from({ length: 12 }, (_, i) => p(`p${i}`, -33.4 - i * 0.001, -70.6));
+  const [u1, u2] = googleMapsLegs(pts, { fromHere: true }).map((u) => new URL(u));
+  assert.equal(u1.searchParams.get('origin'), null);
+  assert.equal(u1.searchParams.get('waypoints').split('|').length, 9);
+  assert.equal(u2.searchParams.get('origin'), u1.searchParams.get('destination'));
+  assert.equal(u2.searchParams.get('destination'), '-33.41100,-70.60000');
 });
 
 test('enlaces a un lugar en Google Maps y Apple Maps a pie', () => {

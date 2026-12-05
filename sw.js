@@ -25,7 +25,25 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-const fromSaved = (req) => caches.open(OFFLINE_CACHE).then((c) => c.match(req.url));
+// Teselas guardadas sin versión (misma regla que tileKey en src/offline.js): sirven aunque OpenFreeMap haya cambiado de versión.
+const tileKey = (url) => url.replace(/^(https:\/\/tiles\.openfreemap\.org\/planet\/)[^/]+\//, '$1_/');
+const fromSaved = (req) => caches.open(OFFLINE_CACHE).then((c) => c.match(tileKey(req.url)));
+
+// Primero la red, pero con señal débil (en línea y sin respuesta) a los 4 s sale la copia guardada si existe.
+const NET_WAIT = 4000;
+function networkFirst(req) {
+  const fallback = () => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html')).then((r) => r || Response.error());
+  const net = fetch(req).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  });
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (!done) { done = true; resolve(r); } };
+    const timer = setTimeout(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit && finish(hit)), NET_WAIT);
+    net.then((res) => { clearTimeout(timer); finish(res); }, () => { clearTimeout(timer); fallback().then(finish); });
+  });
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -35,14 +53,7 @@ self.addEventListener('fetch', (e) => {
   // Archivos de la app: primero la red (recibe cambios); sin red, la copia guardada. /api/ nunca se guarda aquí.
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/')) return;
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html'))),
-    );
+    e.respondWith(networkFirst(req));
     return;
   }
 

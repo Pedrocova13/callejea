@@ -25,28 +25,33 @@ export const app = {
   setCity(text) { document.getElementById('bar-city').textContent = text || ''; },
 };
 
+// Cada vista: carga su módulo y devuelve la función que la pinta (y que devuelve su limpieza).
 const VIEWS = {
-  cerca: renderCerca,
-  buscar: async (root, ctx) => (await import('./ui/buscar.js')).renderBuscar(root, ctx),
-  viaje: async (root, ctx) => (await import('./ui/viaje.js')).renderViaje(root, ctx),
-  creditos: async (root, ctx) => (await import('./ui/creditos.js')).renderCreditos(root, ctx),
+  cerca: async () => renderCerca,
+  buscar: async () => (await import('./ui/buscar.js')).renderBuscar,
+  viaje: async () => (await import('./ui/viaje.js')).renderViaje,
+  creditos: async () => (await import('./ui/creditos.js')).renderCreditos,
 };
 
 let cleanup = null;
 let current = null;
+let viewSeq = 0;
 
 async function showView(name) {
   if (current === name) return;
   cleanup?.();
   cleanup = null;
   current = name;
+  const my = ++viewSeq;
   const root = document.getElementById('view');
   root.replaceChildren();
   root.dataset.view = name;
   document.querySelectorAll('.tabs a').forEach((a) => {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  cleanup = (await VIEWS[name](root, app)) || null;
+  const render = await VIEWS[name]();
+  if (my !== viewSeq) return; // con red lenta el módulo llegó cuando ya se había cambiado a otra vista
+  cleanup = render(root, app) || null;
 }
 
 async function route() {

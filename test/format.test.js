@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDistance, formatBytes, CATEGORY_LABEL } from '../src/format.js';
+import { formatDistance, formatBytes, CATEGORY_LABEL, httpUrl } from '../src/format.js';
+
+// La web de un lugar viene de OSM o Wikidata, que cualquiera edita: solo se enlaza http(s).
+test('httpUrl deja pasar http(s) y descarta javascript:, data: y basura', () => {
+  assert.equal(httpUrl('https://museo.cl/'), 'https://museo.cl/');
+  assert.equal(httpUrl('http://x.org'), 'http://x.org');
+  assert.equal(httpUrl('javascript:alert(1)'), null);
+  assert.equal(httpUrl(' JavaScript:alert(1)'), null);
+  assert.equal(httpUrl('data:text/html,hola'), null);
+  assert.equal(httpUrl('museo.cl'), null);
+  assert.equal(httpUrl(null), null);
+});
 
 test('formatDistance en metros redondeados o km con coma', () => {
   assert.equal(formatDistance(42), '40 m');

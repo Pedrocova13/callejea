@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cacheKey, validateInput, buildPrompt, checkLimits, bumpLimits, sourceText, isQuotaError, markExhausted } from '../functions/_lib/guia-core.js';
-import { isAllowedTilePath } from '../functions/_lib/tile-core.js';
+import { isAllowedTilePath, isForeignPage } from '../functions/_lib/tile-core.js';
+
+// El proxy de teselas es para los guardados de Callejea, no una fuente de mapas para otras webs.
+test('isForeignPage rechaza peticiones de otras webs y deja pasar las propias o sin cabecera', () => {
+  const req = (v) => new Request('https://callejea.pages.dev/api/tile/planet', { headers: v ? { 'Sec-Fetch-Site': v } : {} });
+  assert.equal(isForeignPage(req('cross-site')), true);
+  assert.equal(isForeignPage(req('same-site')), true);
+  assert.equal(isForeignPage(req('same-origin')), false);
+  assert.equal(isForeignPage(req(null)), false); // navegadores viejos no la envían
+});
 
 test('cacheKey exacto', () => {
   assert.equal(cacheKey({ wikiLang: 'es', pageId: 123, revId: 456, mode: 'guia', outLang: 'es' }), 'es:123:456:guia:es');
