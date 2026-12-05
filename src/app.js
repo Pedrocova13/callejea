@@ -50,6 +50,8 @@ async function showView(name) {
 }
 
 async function route() {
+  const initial = firstRoute;
+  firstRoute = false;
   const hash = location.hash || '#/cerca';
   const lugar = hash.match(/^#\/lugar\/(es|en)\/(\d+)$/);
   if (lugar) {
@@ -64,8 +66,16 @@ async function route() {
   if (!VIEWS[name]) { location.replace('#/cerca'); return; }
   app.base = hash;
   await showView(name);
-  if (document.activeElement === document.body || !document.activeElement) document.getElementById('view').focus({ preventScroll: true });
+  // Al cambiar de vista el foco va al contenido; en la carga inicial no, para que el primer Tab sea "Saltar al contenido".
+  if (!initial && (document.activeElement === document.body || !document.activeElement)) document.getElementById('view').focus({ preventScroll: true });
 }
+let firstRoute = true;
+
+// El salto no puede usar #view: el router lo leería como una ruta desconocida y mandaría a Cerca.
+document.querySelector('.skip')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('view').focus();
+});
 
 function watchNetwork() {
   const net = document.getElementById('net');

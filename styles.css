@@ -21,7 +21,7 @@
   --hair: #d5d9e2;
   --on-navy: #ffffff;
   --on-navy-muted: #b9c3dd;
-  --stamp: #d7262d;
+  --stamp: #c8222a; /* 4,5:1 también sobre el gris de la hoja */
   --ok: #1d6b3a;
   --focus: #d7262d;
   --shadow: 0 2px 6px rgb(13 27 61 / 0.12), 0 1px 0 rgb(13 27 61 / 0.18);
@@ -179,11 +179,11 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
 .stamp {
   position: absolute; right: var(--s-3); top: 50%; translate: 0 -50%; rotate: -8deg;
   font: 700 var(--t-sm)/1 var(--font-caps); text-transform: uppercase; letter-spacing: 0.1em; color: var(--stamp);
-  border: 2px solid var(--stamp); border-radius: var(--radius); padding: 5px 6px; opacity: 0.9; pointer-events: none;
+  border: 2px solid var(--stamp); border-radius: var(--radius); padding: 5px 6px; pointer-events: none;
 }
 .stamp-big { position: static; translate: none; font-size: var(--t-md); margin-left: auto; }
 .stamp-new { animation: stamp 90ms var(--ease-out) both; }
-@keyframes stamp { from { scale: 1.6; opacity: 0; } to { scale: 1; opacity: 0.9; } }
+@keyframes stamp { from { scale: 1.6; opacity: 0; } to { scale: 1; opacity: 1; } }
 
 /* Ficha */
 .sheet {
