@@ -42,6 +42,7 @@
   --bar-h: 56px;
   --nav-h: 64px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* hoja que sube, como en iOS */
 }
 
 :root[data-theme='dark'] {
@@ -123,16 +124,16 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
   font: 600 var(--t-md)/1 var(--font-caps); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; cursor: pointer;
   transition: background-color 120ms var(--ease-out), transform 80ms var(--ease-out);
 }
-.btn:hover { background: var(--stock); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .btn:hover { background: var(--stock); text-decoration: none; } }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 .btn-primary { background: var(--red); border-color: var(--red); color: #ffffff; }
-.btn-primary:hover { background: #b81f26; }
+@media (hover: hover) and (pointer: fine) { .btn-primary:hover { background: #b81f26; } }
 .btn[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: #ffffff; }
 .btn-small { min-height: 44px; padding: 0 var(--s-3); font-size: var(--t-sm); }
 .btn-wide { width: 100%; margin-top: var(--s-4); }
 .icon-btn { display: grid; place-items: center; width: var(--tap); height: var(--tap); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); cursor: pointer; }
-.icon-btn:hover { background: var(--hair); }
+@media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--hair); } }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .actions > .row { display: contents; }
 
@@ -190,7 +191,9 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
   background: var(--stock); color: var(--ink); border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 -2px 12px rgb(13 27 61 / 0.25);
   overflow: auto; overscroll-behavior: contain;
 }
-.sheet[open] { animation: sheet-up 280ms var(--ease-out); }
+.sheet[open] { animation: sheet-up 280ms var(--ease-drawer); }
+.sheet[open]::backdrop { animation: fade-in 200ms var(--ease-out); }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
 .sheet::backdrop { background: rgb(13 27 61 / 0.55); }
 @media (max-width: 699px) { .sheet { max-height: 100dvh; height: 100dvh; border-radius: 0; } }
@@ -233,7 +236,7 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
 /* Barra: créditos */
 .bar-info { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: calc(-1 * var(--s-2)); color: var(--on-navy-muted); }
 .bar-info svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.bar-info:hover { color: var(--on-navy); }
+@media (hover: hover) and (pointer: fine) { .bar-info:hover { color: var(--on-navy); } }
 .bar-info:focus-visible { outline-color: #ffffff; }
 
 /* Comunes */
