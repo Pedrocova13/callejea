@@ -109,6 +109,6 @@ export function renderBuscar(root, app) {
     announce(`${c.places.length} lugares en ${c.name}`);
   }
 
-  if (state.city?.places) city(); else if (state.results) results(); else if (!state.q) input.focus();
+  if (state.city?.places) city(); else if (state.results) results(); else if (!state.q && matchMedia('(pointer: fine)').matches) input.focus(); // en el teléfono abriría el teclado sin pedirlo
   return () => { alive = false; removeEventListener('online', syncNet); removeEventListener('offline', syncNet); };
 }

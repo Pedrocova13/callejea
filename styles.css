@@ -80,6 +80,7 @@ input, textarea { caret-color: var(--red); }
 a { color: var(--carbon); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+a, button, summary, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { font-family: var(--font-caps); font-weight: 700; line-height: 1.1; letter-spacing: 0.01em; text-wrap: balance; margin: 0; }
 p { margin: 0; }
 [hidden] { display: none !important; }

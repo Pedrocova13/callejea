@@ -121,7 +121,9 @@ export function savedList(app, { onOpen } = {}) {
         onOpen && h('button', { class: 'btn btn-small', type: 'button', onclick: () => onOpen(s), text: 'Ver' }),
         h('button', {
           class: 'btn btn-small', type: 'button', 'aria-label': `Borrar ${s.name}`,
-          onclick: async () => { await removeOffline(s.id, offlineDeps()); announce(`${s.name} borrado`); dispatchEvent(new Event('callejea:saved')); },
+          onclick: async () => {
+            if (!confirm(`¿Borrar «${s.name}» de este teléfono? Para usarlo sin conexión tendrás que descargarlo de nuevo.`)) return;
+            await removeOffline(s.id, offlineDeps()); announce(`${s.name} borrado`); dispatchEvent(new Event('callejea:saved')); },
         }, icon('trash'), 'Borrar')))));
   }
   const onSaved = () => (wrap.isConnected ? paint() : removeEventListener('callejea:saved', onSaved));
