@@ -37,8 +37,8 @@ export function buildManifest({ id, name, places, details = [], map }) {
   return {
     id, name, savedAt: Date.now(), bbox, maxZoom,
     placeIds: places.map((p) => p.id),
-    places: places.map(({ id: pid, name: n, lat, lon, category, thumb, wiki, wikidata, notability }) =>
-      ({ id: pid, name: n, lat, lon, category, thumb, wiki, wikidata, notability })),
+    places: places.map(({ id: pid, name: n, lat, lon, category, thumb, wiki, wikidata, notability, pageId }) =>
+      ({ id: pid, name: n, lat, lon, category, thumb, wiki, wikidata, notability, pageId })),
     photoUrls,
     tileUrls: tiles.map(({ z, x, y }) => tpl.replace('{z}', z).replace('{x}', x).replace('{y}', y)),
     assetUrls: assets,

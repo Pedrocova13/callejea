@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Callejea: guía de bolsillo para recorrer una ciudad</title>
+  <meta name="description" content="Qué hay cerca de ti y su historia, con audioguía, mapa y ruta del día. Usa Wikipedia y OpenStreetMap, funciona sin conexión y tu ubicación no sale de tu teléfono.">
+  <link rel="canonical" href="https://callejea.pages.dev/">
+  <meta name="theme-color" content="#0d1b3d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Callejea: guía de bolsillo para recorrer una ciudad">
+  <meta property="og:description" content="Lugares cerca de ti con su historia, audioguía y ruta del día. Gratis, sin cuenta y sin conexión.">
+  <meta property="og:url" content="https://callejea.pages.dev/">
+  <meta property="og:image" content="https://callejea.pages.dev/assets/share.png">
+  <meta property="og:locale" content="es_CL">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    try { const t = localStorage.getItem('callejea.theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <script src="assets/vendor/maplibre-gl.js" defer></script>
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Saltar al contenido</a>
+  <header class="bar">
+    <a class="wordmark" href="#/cerca" aria-label="Callejea, inicio">CALLEJEA</a>
+    <p class="bar-city" id="bar-city"></p>
+    <span class="net" id="net" hidden>Sin conexión</span>
+  </header>
+
+  <main id="view" tabindex="-1">
+    <section class="intro">
+      <h1>Guía de bolsillo para recorrer una ciudad</h1>
+      <p>Callejea te muestra qué hay cerca de ti, ordenado por distancia, y te cuenta la historia de cada lugar con textos de Wikipedia. Puedes escucharla con la voz del teléfono, guardar lugares en Mi viaje y seguir la ruta del día a pie.</p>
+      <h2>Cómo se usa</h2>
+      <ol>
+        <li>Toca <strong>Cerca de mí</strong> y permite la ubicación, o busca una ciudad.</li>
+        <li>Abre un lugar para leer o escuchar su historia y ver cómo llegar.</li>
+        <li>Guarda los que te interesen en <strong>Mi viaje</strong> y descárgalos para usarlos sin conexión.</li>
+      </ol>
+      <p>Tu ubicación se usa solo en tu teléfono: no la guardamos ni la enviamos a un servidor nuestro.</p>
+      <noscript><p>Callejea necesita JavaScript para funcionar.</p></noscript>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#/cerca" data-tab="cerca"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="11" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></svg><span>Cerca</span></a>
+    <a href="#/buscar" data-tab="buscar"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.3-4.3"/></svg><span>Buscar</span></a>
+    <a href="#/viaje" data-tab="viaje"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg><span>Mi viaje</span></a>
+  </nav>
+
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-title"></dialog>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+</body>
+</html>

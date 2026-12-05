@@ -12,3 +12,4 @@ shots/
 !.impeccable/surfaces/
 !.impeccable/config.json
 !.impeccable/design.json
+.claude/

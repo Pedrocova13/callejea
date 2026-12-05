@@ -92,7 +92,7 @@ export async function placeFromPage(lang, pageId, { fetch = globalThis.fetch } =
   const wikidata = p.pageprops?.wikibase_item || null;
   return {
     id: wikidata ? `wd:${wikidata}` : `${lang}:${p.pageid}`, pageId: p.pageid, name: p.title,
-    lat: c?.lat ?? null, lon: c?.lon ?? null, category: 'historico', wiki: { lang, title: p.title }, wikidata,
+    lat: c?.lat ?? null, lon: c?.lon ?? null, category: null, wiki: { lang, title: p.title }, wikidata,
     thumb: null, notability: 0, image: null, website: null,
   };
 }

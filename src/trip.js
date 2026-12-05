@@ -2,8 +2,8 @@
 import { groupByZone } from './route.js';
 
 export const TRIP_KEY = 'callejea.trip';
-const reduce = ({ id, name, lat, lon, category, wiki, wikidata, thumb, city }) =>
-  ({ id, name, lat, lon, category, wiki, wikidata: wikidata || null, thumb: thumb || null, city: city || null });
+const reduce = ({ id, name, lat, lon, category, wiki, wikidata, thumb, city, pageId }) =>
+  ({ id, name, lat, lon, category, wiki, wikidata: wikidata || null, thumb: thumb || null, city: city || null, pageId: pageId || null });
 
 function read(storage) {
   try {
