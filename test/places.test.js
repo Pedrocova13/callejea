@@ -140,3 +140,17 @@ test('categoryFromLabels: una exclusión gana a calle o histórico, y las declar
   assert.equal(categoryFromLabels(['instituto de investigación']), null);
   assert.equal(categoryFromLabels(['museo', 'organización']), 'museo');
 });
+
+test('fetchNearby en una ciudad prioriza los más conocidos al cortar', async () => {
+  const fetch = fakeFetch([
+    ['es.wikipedia.org', geo],
+    ['en.wikipedia.org', { batchcomplete: true }],
+    ['query.wikidata.org', sparql],
+  ]);
+  const all = (await fetchNearby(center, 1500, { fetch, limit: 100 })).places;
+  const top = (await fetchNearby(center, 1500, { fetch, limit: 5, rank: 'notability' })).places;
+  const best = Math.max(...all.map((p) => p.notability));
+  assert.equal(top.length, 5);
+  assert.ok(top.some((p) => p.notability === best));
+  assert.ok(top.every((p, i) => i === 0 || top[i - 1].dist <= p.dist), 'se muestran por distancia');
+});

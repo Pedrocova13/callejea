@@ -8,7 +8,8 @@ export const MAX_BYTES = 50 * 1024 * 1024;
 const OFM = 'https://tiles.openfreemap.org/';
 const PROXY = '/api/tile/';
 const KB = 1024;
-const SIZE = { photo: 60 * KB, tile: 25 * KB, asset: 40 * KB }; // estimación, la UI la presenta como aproximada
+// Medido en Valparaíso el 2026-12-04: teselas z12–14 de 90 a 210 KB, fotos ~50 KB, estilo/glifos ~80 KB. La UI lo presenta como estimado.
+const SIZE = { photo: 60 * KB, tile: 150 * KB, asset: 80 * KB };
 const MAX_FAILED = 0.1;
 
 const proxied = (url) => PROXY + url.slice(OFM.length);
@@ -32,7 +33,8 @@ export function buildManifest({ id, name, places, details = [], map }) {
   const budget = MAX_BYTES - photoUrls.length * SIZE.photo - assets.length * SIZE.asset;
   const cap = Math.max(0, Math.min(3000, Math.floor(budget / SIZE.tile)));
   const bbox = bboxOf(places);
-  const { tiles, maxZoom } = tilesForBbox(bbox, 12, 16, cap);
+  // OpenFreeMap sirve hasta z14 (maxzoom del TileJSON); más cerca, MapLibre amplía esas mismas teselas.
+  const { tiles, maxZoom } = tilesForBbox(bbox, 12, Math.min(16, map.maxzoom ?? 14), cap);
   const tpl = proxied(map.tiles);
   return {
     id, name, savedAt: Date.now(), bbox, maxZoom,

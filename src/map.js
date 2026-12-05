@@ -25,7 +25,7 @@ export function createMap(el, { dark = false } = {}) {
     el.classList.add('map-off');
     el.textContent = 'El mapa no está disponible en este navegador. La lista funciona igual.';
     const noop = () => {};
-    return { setPlaces: noop, setRoute: noop, flyTo: noop, setUser: noop, fit: noop, select: noop, info: () => null, ready: Promise.resolve(false) };
+    return { setPlaces: noop, setRoute: noop, flyTo: noop, setUser: noop, fit: noop, select: noop, resize: noop, ready: Promise.resolve(false) };
   }
   const pal = dark ? PALETTE.dark : PALETTE.light;
   let onSelect = () => {};
@@ -73,20 +73,6 @@ export function createMap(el, { dark = false } = {}) {
       const b = new gl.LngLatBounds();
       points.forEach((p) => b.extend([p.lon, p.lat]));
       map.fitBounds(b, { padding: 32, maxZoom: 16, duration: reduce ? 0 : 300 });
-    },
-    // Lo que el guardado offline necesita descargar del mapa en uso.
-    info() {
-      const style = map.getStyle();
-      const src = map.getSource('openmaptiles');
-      const fonts = new Set();
-      for (const l of style.layers) {
-        const f = l.layout?.['text-font'];
-        if (Array.isArray(f) && f.every((x) => typeof x === 'string')) fonts.add(f.join(','));
-      }
-      return {
-        tiles: src?.tiles?.[0], style: dark ? STYLE.dark : STYLE.light, tilejson: 'https://tiles.openfreemap.org/planet',
-        sprite: typeof style.sprite === 'string' ? style.sprite : style.sprite?.[0]?.url, glyphs: style.glyphs, fonts: [...fonts],
-      };
     },
     resize() { map.resize(); },
   };

@@ -224,3 +224,82 @@ main { padding: calc(var(--bar-h) + env(safe-area-inset-top)) 0 calc(var(--nav-h
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Barra: créditos */
+.bar-info { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: calc(-1 * var(--s-2)); color: var(--on-navy-muted); }
+.bar-info svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bar-info:hover { color: var(--on-navy); }
+.bar-info:focus-visible { outline-color: #ffffff; }
+
+/* Comunes */
+.pad { padding-left: var(--s-4); padding-right: var(--s-4); }
+.loading.pad { padding-top: var(--s-5); }
+.section-title { font-size: var(--t-lg); text-transform: uppercase; letter-spacing: 0.04em; margin: var(--s-5) 0 var(--s-3); }
+.ok { color: var(--ok); font-weight: 700; }
+.check { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 0; }
+.foot-link { margin: var(--s-6) 0 var(--s-4); text-align: center; }
+
+/* Buscar */
+.search { display: grid; gap: var(--s-2); padding: var(--s-5) var(--s-4) var(--s-2); max-width: 720px; margin: 0 auto; }
+.search label { font: 600 var(--t-md)/1 var(--font-caps); text-transform: uppercase; letter-spacing: 0.06em; }
+.search-row { display: flex; gap: var(--s-2); }
+.search input {
+  flex: 1; min-width: 0; min-height: var(--tap); padding: 0 var(--s-3); font: inherit; color: var(--ink);
+  background: var(--coupon); border: 1.5px solid var(--ink); border-radius: var(--radius);
+}
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search-out { max-width: 720px; margin: 0 auto; }
+.results { list-style: none; margin: 0; padding: 0 var(--s-4); display: grid; gap: var(--s-2); }
+.result {
+  display: grid; gap: var(--s-1); width: 100%; min-height: 64px; padding: var(--s-3) var(--s-4); text-align: left; cursor: pointer;
+  background: var(--coupon); color: var(--ink); border: 0; border-radius: var(--radius); box-shadow: var(--shadow); font: inherit;
+}
+.result .muted { font-size: var(--t-sm); }
+.city-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-4); padding-bottom: var(--s-4); }
+.city-title { font-size: var(--t-2xl); text-transform: uppercase; }
+.guide { margin: var(--s-4) 0 0; background: var(--coupon); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0 var(--s-4); }
+.guide summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font: 600 var(--t-md)/1.2 var(--font-caps); text-transform: uppercase; letter-spacing: 0.06em; }
+.guide[open] { padding-bottom: var(--s-4); }
+.guide p { max-width: 62ch; white-space: pre-line; margin-bottom: var(--s-3); }
+
+/* Guardado sin conexión */
+.save-box { display: grid; gap: var(--s-3); justify-items: start; margin-top: var(--s-5); padding: var(--s-4); border: 1.5px dashed var(--rule); border-radius: var(--radius); }
+.save-box progress { width: 100%; height: 12px; accent-color: var(--carbon); }
+.saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.saved-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--coupon); border-radius: var(--radius); box-shadow: var(--shadow); }
+.saved-name { font: 600 var(--t-lg)/1.2 var(--font-caps); text-transform: uppercase; }
+.saved-item .muted { font-size: var(--t-sm); }
+.saved-open { margin-top: var(--s-4); }
+
+/* Modo caminata */
+.walk { display: grid; gap: var(--s-3); justify-items: start; margin-bottom: var(--s-4); }
+.checks { display: grid; }
+.walk-alert { display: grid; gap: var(--s-3); justify-items: start; width: 100%; padding: var(--s-4); background: var(--coupon); border: 2px solid var(--red); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* Mi viaje: talonario con línea perforada entre cupones */
+.zones { display: flex; overflow-x: auto; margin: var(--s-4) var(--s-4) 0; padding: 0; max-width: calc(100% - 2 * var(--s-4)); }
+.zones button { white-space: nowrap; }
+.route-total { color: var(--muted); margin-bottom: var(--s-3); }
+.route-total b { color: var(--carbon); font-family: var(--font-caps); font-size: var(--t-lg); }
+.trip-list { list-style: none; margin: 0; padding: 0; }
+.trip-coupon { display: grid; grid-template-columns: 1fr auto; background: var(--coupon); border-radius: var(--radius); box-shadow: var(--shadow); }
+.trip-coupon a { box-shadow: none; }
+.trip-coupon .coupon-body { padding-right: 84px; }
+.trip-tools { display: flex; align-items: center; border-left: 2px dashed var(--hair); padding: 0 var(--s-1); }
+.trip-tools .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.trip-tools .icon-btn:disabled:hover { background: transparent; }
+.leg { position: relative; margin: 0 0 0 38px; padding: var(--s-3) 0 var(--s-3) var(--s-4); border-left: 2px dashed var(--rule); color: var(--carbon); font: 600 var(--t-sm)/1.2 var(--font-caps); letter-spacing: 0.06em; text-transform: uppercase; }
+.trip-item:last-child { margin-bottom: var(--s-3); }
+.trip-item + .trip-item { margin-top: 0; }
+.gmaps { margin-top: var(--s-3); }
+@media (max-width: 420px) { .trip-tools { flex-direction: column; } .trip-tools .icon-btn { width: 44px; height: 44px; } }
+
+/* Créditos */
+.prose { max-width: 62ch; margin: 0 auto; padding: var(--s-5) var(--s-4); display: grid; gap: var(--s-3); }
+.prose h1 { font-size: var(--t-2xl); text-transform: uppercase; }
+.prose h2 { font-size: var(--t-xl); text-transform: uppercase; margin-top: var(--s-5); }
+.prose ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); }
+.prose .seg { flex-wrap: wrap; }
+.trip-coupon .coupon-body { padding-right: var(--s-4); }
+.trip-coupon .stamp { position: static; translate: none; grid-column: 2; justify-self: start; margin: calc(-1 * var(--s-1)) 0 var(--s-3) var(--s-4); }

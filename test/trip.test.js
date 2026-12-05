@@ -51,3 +51,11 @@ test('groups separa por ciudad lejana', () => {
   t.add(p('a')); t.add(p('b', -33.045, -71.62, 'Valparaíso'));
   assert.deepEqual(t.groups().map((g) => g.name), ['Santiago', 'Valparaíso']);
 });
+
+test('setOrder aplica el orden de la ruta y conserva los que falten', () => {
+  const s = memStorage();
+  const t = createTrip(s);
+  ['a', 'b', 'c'].forEach((id) => t.add(p(id)));
+  t.setOrder(['c', 'a']);
+  assert.deepEqual(createTrip(s).list().map((x) => x.id), ['c', 'a', 'b']);
+});

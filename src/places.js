@@ -92,7 +92,7 @@ async function getJson(fetchFn, url, opts) {
   return res.json();
 }
 
-export async function fetchNearby(center, radiusM, { fetch = globalThis.fetch, limit = 60 } = {}) {
+export async function fetchNearby(center, radiusM, { fetch = globalThis.fetch, limit = 60, rank = 'distance' } = {}) {
   const [es, en] = await Promise.allSettled(['es', 'en'].map((l) => getJson(fetch, geosearchUrl(l, center, radiusM))));
   let places = mergeByWikidata(
     es.status === 'fulfilled' ? normalizeGeosearch(es.value, 'es') : [],
@@ -110,7 +110,10 @@ export async function fetchNearby(center, radiusM, { fetch = globalThis.fetch, l
       // Sin Wikidata la lista sale igual, sin categorías ni filtro fino.
     }
   }
-  return { places: sortByDistance(places, center).slice(0, limit), classified };
+  const sorted = sortByDistance(places, center);
+  // En una ciudad buscada se guardan los más conocidos (más idiomas en Wikipedia), pero se muestran por distancia.
+  const kept = rank === 'notability' ? sorted.slice().sort((a, b) => b.notability - a.notability).slice(0, limit) : sorted.slice(0, limit);
+  return { places: rank === 'notability' ? kept.sort((a, b) => a.dist - b.dist) : kept, classified };
 }
 
 export const overpassDetailQuery = (p) =>

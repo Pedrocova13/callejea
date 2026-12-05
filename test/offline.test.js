@@ -12,6 +12,7 @@ const MAP = {
   sprite: 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm',
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   fonts: ['Noto Sans Regular', 'Noto Sans Bold'],
+  maxzoom: 14,
 };
 const PHOTO = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/500px-X.jpg';
 const place = (id, lat, lon, thumb = null) => ({ id, name: id, lat, lon, category: 'historico', thumb });
@@ -55,6 +56,12 @@ test('buildManifest: fotos sin repetir y todo el mapa por /api/tile/', () => {
   assert.ok(m.assetUrls.includes('/api/tile/sprites/ofm_f384/ofm@2x.png'));
   assert.deepEqual(m.placeIds, ['wd:Q1', 'wd:Q2', 'wd:Q3']);
   assert.equal(upstreamUrl('/api/tile/styles/liberty'), 'https://tiles.openfreemap.org/styles/liberty');
+});
+
+test('no pide zooms que OpenFreeMap no sirve (por encima de su maxzoom, MapLibre amplía z14)', () => {
+  const m = manifestFor('stgo', santiago);
+  assert.equal(m.maxZoom, 14);
+  assert.ok(m.tileUrls.every((u) => Number(u.split('/')[5]) <= 14));
 });
 
 test('una zona grande se recorta para no pasar de 50 MB estimados', () => {

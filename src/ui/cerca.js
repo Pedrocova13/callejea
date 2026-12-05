@@ -1,5 +1,7 @@
 // Cerca de mí: permiso de ubicación explicado, mapa en banda y lista de cupones por distancia.
 import { fetchNearby } from '../places.js';
+import { fetchPlaceDetail } from '../wiki.js';
+import { shouldAlert, needsRefetch } from '../walk.js';
 import { sortByDistance } from '../geo.js';
 import { walkingMinutes } from '../route.js';
 import { createMap } from '../map.js';
@@ -10,6 +12,7 @@ import { h, icon, announce } from './dom.js';
 const RADIUS = 1500;
 const RADIUS_WIDE = 5000;
 let lastResult = null; // { center, radius, places, classified } de esta sesión
+const walk = { on: false, watchId: null, alerted: new Set(), lastCenter: null, wake: null, autoread: false, keepAwake: false, alert: null };
 
 const isDark = () => document.documentElement.dataset.theme === 'dark'
   || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -48,7 +51,7 @@ export function renderCerca(root, app) {
     map ||= placesMap(mapEl, app);
     map.setPlaces(places, (id) => { const p = app.places.get(id); if (p) location.hash = app.placeHref(p); });
     map.setUser(center);
-    map.fit([center, ...places.slice(0, 12)]);
+    if (!walk.on) map.fit([center, ...places.slice(0, 12)]);
   };
 
   const panel = (...kids) => body.replaceChildren(h('div', { class: 'panel' }, ...kids));
@@ -110,7 +113,7 @@ export function renderCerca(root, app) {
     }
   }
 
-  function show() {
+  function show(quiet = false) {
     const { center, radius, places, classified } = lastResult;
     app.setCity('Cerca de ti');
     if (!places.length) {
@@ -132,12 +135,83 @@ export function renderCerca(root, app) {
         h('h2', { text: `${sorted.length} lugares a menos de ${formatDistance(radius)}` }),
         h('button', { class: 'btn btn-small', type: 'button', onclick: locate, 'aria-label': 'Actualizar mi ubicación' }, icon('locate'), 'Actualizar')),
       !classified && h('p', { class: 'note', text: 'Wikidata no respondió: la lista sale sin categorías y puede incluir algo que no es un lugar.' }),
+      walkPanel(),
       couponList(sorted, app, { from: center }),
       radius < RADIUS_WIDE && h('button', { class: 'btn btn-wide', type: 'button', onclick: () => load(center, RADIUS_WIDE), text: `Ampliar a ${formatDistance(RADIUS_WIDE)}` }),
     ].filter(Boolean));
-    announce(`${sorted.length} lugares cerca`);
+    if (!quiet) announce(`${sorted.length} lugares cerca`);
   }
 
+  function walkPanel() {
+    const box = h('section', { class: 'walk', 'aria-labelledby': 'walk-t' });
+    const toggle = h('button', { class: 'btn', type: 'button', 'aria-pressed': String(walk.on), onclick: () => (walk.on ? stopWalk() : startWalk()) },
+      icon('walk'), walk.on ? 'Modo caminata: activo' : 'Modo caminata');
+    const opt = (key, text) => h('label', { class: 'check' },
+      h('input', { type: 'checkbox', checked: walk[key], onchange: (e) => { walk[key] = e.target.checked; if (key === 'keepAwake') syncWake(); } }), text);
+    box.append(...[
+      h('h2', { id: 'walk-t', class: 'sr-only', text: 'Modo caminata' }),
+      toggle,
+      walk.on && h('p', { class: 'muted', text: 'Te aviso con una vibración al pasar a menos de 60 m de un lugar. Usa el GPS todo el rato y gasta más batería; se apaga si sales de esta pantalla.' }),
+      walk.on && h('div', { class: 'checks' }, opt('autoread', 'Leer en voz alta al llegar'), 'wakeLock' in navigator && opt('keepAwake', 'Mantener la pantalla encendida (gasta batería)')),
+      walk.alert && h('div', { class: 'walk-alert', role: 'status' },
+        h('p', {}, 'Estás junto a ', h('strong', { text: walk.alert.name })),
+        h('a', { class: 'btn btn-primary', href: app.placeHref(walk.alert), text: 'Abrir ficha' })),
+    ].filter(Boolean));
+    return box;
+  }
+
+  async function syncWake() {
+    try {
+      if (walk.on && walk.keepAwake && !walk.wake) walk.wake = await navigator.wakeLock.request('screen');
+      else if ((!walk.on || !walk.keepAwake) && walk.wake) { await walk.wake.release(); walk.wake = null; }
+    } catch { walk.wake = null; }
+  }
+
+  function startWalk() {
+    if (!navigator.geolocation) return;
+    walk.on = true;
+    walk.lastCenter = lastResult?.center || null;
+    walk.watchId = navigator.geolocation.watchPosition(onWalkPos, () => {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+    syncWake();
+    announce('Modo caminata activado');
+    show(true);
+    body.querySelector('.walk .btn')?.focus();
+  }
+
+  async function onWalkPos(pos) {
+    if (!alive) return;
+    app.pos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    map?.setUser(app.pos);
+    if (navigator.onLine && needsRefetch(app.pos, walk.lastCenter)) {
+      walk.lastCenter = app.pos;
+      try { lastResult = { center: app.pos, radius: RADIUS, ...(await fetchNearby(app.pos, RADIUS)) }; } catch { /* seguimos con la lista anterior */ }
+      if (!alive) return;
+    }
+    const hit = lastResult && shouldAlert(app.pos, lastResult.places, walk.alerted);
+    if (hit) {
+      walk.alerted.add(hit.id);
+      walk.alert = hit;
+      navigator.vibrate?.(200);
+      announce(`Estás junto a ${hit.name}`);
+      if (walk.autoread && app.player) {
+        fetchPlaceDetail(hit, app.lang).then((d) => { if (d && walk.on) app.player.play(`${d.title}. ${d.extract}`, d.wikiLang); }).catch(() => {});
+      }
+    }
+    const had = document.activeElement?.closest?.('.walk') ? document.activeElement.className : null;
+    show(true);
+    if (had) body.querySelector('.walk .btn')?.focus();
+  }
+
+  function stopWalk(quiet) {
+    if (walk.watchId != null) navigator.geolocation.clearWatch(walk.watchId);
+    Object.assign(walk, { on: false, watchId: null, alert: null });
+    syncWake();
+    if (!quiet) { announce('Modo caminata apagado'); show(true); body.querySelector('.walk .btn')?.focus(); }
+  }
+
+  const onHide = () => { if (document.hidden && walk.on) stopWalk(true); };
+  document.addEventListener('visibilitychange', onHide);
+
   if (lastResult) show(); else intro();
-  return () => { alive = false; };
+  return () => { alive = false; if (walk.on) stopWalk(true); document.removeEventListener('visibilitychange', onHide); };
 }

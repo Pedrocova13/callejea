@@ -5,6 +5,8 @@ import { haversine } from '../geo.js';
 import { googleMapsUrl, appleMapsUrl, walkingMinutes } from '../route.js';
 import { formatDistance, CATEGORY_LABEL } from '../format.js';
 import { markSeen, seenDate, stampLabel } from '../seen.js';
+import { listOffline, getOfflineDetail } from '../offline.js';
+import { offlineDeps } from '../idb.js';
 import { h, icon, announce } from './dom.js';
 
 let token = 0;
@@ -32,6 +34,17 @@ async function resolvePlace(app, lang, pageId) {
   const p = await placeFromPage(lang, pageId);
   if (p) app.places.set(p.id, p);
   return p;
+}
+
+// Sin red: buscar el lugar y su texto en lo guardado para usar sin conexión.
+async function fromOffline(app, lang, pageId) {
+  const deps = offlineDeps();
+  const saves = await listOffline(deps).catch(() => []);
+  const place = saves.flatMap((s) => s.places).find((p) => p.pageId === pageId && p.wiki?.lang === lang);
+  if (!place) return null;
+  const other = app.lang === 'es' ? 'en' : 'es';
+  const detail = (await getOfflineDetail(place.id, app.lang, deps)) || (await getOfflineDetail(place.id, other, deps));
+  return detail && { place, detail: { ...detail, offline: true } };
 }
 
 const paragraphs = (text) => text.split(/\n+/).filter((t) => t.trim()).map((t) => h('p', { text: t }));
@@ -99,12 +112,15 @@ export async function openFicha(app, lang, pageId) {
   let place;
   let detail;
   try {
+    if (!navigator.onLine) throw new Error('sin red');
     place = await resolvePlace(app, lang, pageId);
     if (!place) return fail('No encontrado', 'Este enlace no lleva a un artículo de Wikipedia que exista.');
     detail = await fetchPlaceDetail(place, app.lang);
   } catch {
+    const off = await fromOffline(app, lang, pageId);
     if (my !== token) return;
-    return fail('No cargó', navigator.onLine
+    if (off) ({ place, detail } = off);
+    else return fail('No cargó', navigator.onLine
       ? 'Wikipedia no respondió. Vuelve a intentar en un momento.'
       : 'Sin conexión, y este lugar no está guardado para usar sin internet.', () => openFicha(app, lang, pageId));
   }
@@ -139,6 +155,7 @@ export async function openFicha(app, lang, pageId) {
     h('h2', { id: 'sheet-title', class: 'sheet-title', text: detail.title }),
     detail.description && h('p', { class: 'sheet-desc', text: detail.description }),
     langSwitch,
+    detail.offline && h('p', { class: 'note', text: 'Sin conexión: estás viendo la versión guardada en este teléfono.' }),
     detail.fallback && h('p', { class: 'note', text: app.lang === 'en'
       ? 'Este lugar no tiene artículo en inglés: se muestra el de Wikipedia en español.'
       : 'Este lugar no tiene artículo en español: se muestra el de Wikipedia en inglés.' }),

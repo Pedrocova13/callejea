@@ -10,7 +10,8 @@ export const seenDate = (id) => read()[id] || null;
 export function markSeen(id) {
   const all = read();
   if (all[id]) return all[id];
-  all[id] = new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  all[id] = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // fecha local, no UTC
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* sin espacio: el sello no se guarda */ }
   return all[id];
 }

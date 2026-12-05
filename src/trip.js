@@ -40,6 +40,11 @@ export function createTrip(storage = globalThis.localStorage) {
       items = next;
       save();
     },
+    setOrder(ids) {
+      const rank = new Map(ids.map((id, i) => [id, i]));
+      items = items.slice().sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+      save();
+    },
     groups: () => groupByZone(items),
   };
 }
