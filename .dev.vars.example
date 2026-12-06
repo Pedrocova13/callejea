@@ -1,3 +1,5 @@
 # Copia este archivo como .dev.vars para probar en local con `npm run dev`.
 # Clave secreta de PRUEBA pública de Turnstile (siempre pasa). En producción va como secreto de Pages.
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# Clave del sitio de PRUEBA (la real solo funciona en callejea.pages.dev).
+TURNSTILE_SITEKEY=1x00000000000000000000AA

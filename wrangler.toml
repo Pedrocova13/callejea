@@ -12,5 +12,5 @@ id = "0269e6072ded4abb8c504a84151d1010"
 
 [vars]
 AI_ENABLED = "true"
-# Clave de prueba pública de Turnstile (siempre pasa). Se cambia por la real al desplegar.
-TURNSTILE_SITEKEY = "1x00000000000000000000AA"
+# Clave del sitio de Turnstile (pública; widget "Callejea", hostname callejea.pages.dev). En local, .dev.vars la cambia por la de prueba.
+TURNSTILE_SITEKEY = "0x4AAAAAAGirBd06-3UGUXN0"
