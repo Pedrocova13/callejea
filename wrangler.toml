@@ -8,7 +8,7 @@ binding = "AI"
 
 [[kv_namespaces]]
 binding = "GUIA_CACHE"
-id = "pendiente-crear-al-desplegar"
+id = "0269e6072ded4abb8c504a84151d1010"
 
 [vars]
 AI_ENABLED = "true"
