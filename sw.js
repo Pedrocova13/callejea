@@ -1,8 +1,9 @@
 // Callejea sin conexión: el cascarón se guarda al instalar; el mapa y las fotos de un guardado salen de su caché.
-const SHELL_CACHE = 'callejea-shell-v1';
+const SHELL_CACHE = 'callejea-shell-v2';
 const OFFLINE_CACHE = 'callejea-offline'; // lo llena src/offline.js; nunca se borra desde aquí
+// Sin 'index.html': Pages lo redirige (308) a './' y Chrome no acepta una respuesta redirigida para una navegación.
 const SHELL = [
-  './', 'index.html', 'styles.css', 'manifest.webmanifest', 'assets/icon.svg',
+  './', 'styles.css', 'manifest.webmanifest', 'assets/icon.svg',
   'assets/vendor/maplibre-gl.js', 'assets/vendor/maplibre-gl.css',
   'assets/fonts/atkinson-hyperlegible-next-400-latin.woff2', 'assets/fonts/atkinson-hyperlegible-next-400-latin-ext.woff2',
   'assets/fonts/barlow-condensed-500-latin.woff2', 'assets/fonts/barlow-condensed-500-latin-ext.woff2',
@@ -32,7 +33,7 @@ const fromSaved = (req) => caches.open(OFFLINE_CACHE).then((c) => c.match(tileKe
 // Primero la red, pero con señal débil (en línea y sin respuesta) a los 4 s sale la copia guardada si existe.
 const NET_WAIT = 4000;
 function networkFirst(req) {
-  const fallback = () => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html')).then((r) => r || Response.error());
+  const fallback = () => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./')).then((r) => r || Response.error());
   const net = fetch(req).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(SHELL_CACHE).then((c) => c.put(req, copy)); }
     return res;
